@@ -334,23 +334,73 @@ function drawHist(){const L=Object.values(loans(hist())),sum=f=>money(L.reduce((
  <select onchange="hsSet('type',this.value)"><option value="">Mọi loại chứng từ</option>${opt(LB,HSQ.type)}</select><select onchange="hsSet('st',this.value)"><option value="">Mọi tình trạng nợ</option>${opt(STL,HSQ.st)}</select>
  <select onchange="hsSet('view',this.value)">${opt({all:'Xem tất cả',muon:'Nhóm theo người mượn nợ',cho:'Nhóm theo chủ nợ'},HSQ.view)}</select></div><div id="hslist"></div>`;
  hsList()}
-function csvExp(){const a=hist(),L=loans(a),R=hsRows(a,L);if(!R.length){alert('Không có dữ liệu để xuất.');return}
- const c=v=>{let t=String(v??'');if(/^[=+\-@\t\r]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};
- const rows=[['Loại','Mã chứng từ','Biên lai tham chiếu','Người mượn nợ','Chủ nợ','Số tiền (VNĐ)','Tình trạng','Ngày lưu'],...R.map(h=>{const l=L[refOf(h)],w=who(h);return[LB[h.t],h.d.code,refOf(h),w.muon,w.cho,Number(h.d.tien)||0,l?STL[l.st]:'',new Date(h.ts).toLocaleDateString('vi-VN')]})];
- const u=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(c).join(',')).join('\r\n')],{type:'text/csv'})),l=document.createElement('a');l.href=u;l.download='danh-sach-chung-tu-'+today()+'.csv';l.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+/* ===== Xuất Excel .xlsx ===== */
+async function xlsxExp(){const a=hist(),L=loans(a),R=hsRows(a,L);if(!R.length){alert('Không có dữ liệu để xuất.');return}
+ try{await need(()=>window.ExcelJS,CDN('exceljs/4.4.0/exceljs.min.js','exceljs@4.4.0/dist/exceljs.min.js'));
+  const wb=new ExcelJS.Workbook(),NAVY='FF1E3A8A',thin={style:'thin',color:{argb:'FFC7D2E6'}},box={top:thin,left:thin,bottom:thin,right:thin},fill=c=>({type:'pattern',pattern:'solid',fgColor:{argb:c}});
+  const vn=s=>s?dmy(s):'',NUM='#,##0" đ"';
+  const sheet=(name,title,widths)=>{const s=wb.addWorksheet(name,{pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,margins:{left:.3,right:.3,top:.5,bottom:.5,header:.2,footer:.2}},headerFooter:{oddFooter:'&RTrang &P / &N'}});
+    widths.forEach((w,i)=>s.getColumn(i+1).width=w);
+    [[title,16,NAVY],['Ngày xuất: '+new Date().toLocaleString('vi-VN'),10,'FF667085']].forEach(([t,z,c],i)=>{s.mergeCells(i+1,1,i+1,widths.length);const x=s.getCell(i+1,1);x.value=t;x.font={name:'Arial',size:z,bold:!i,color:{argb:c}};x.alignment={horizontal:'center',vertical:'middle'};s.getRow(i+1).height=i?18:30});return s};
+  const row=(s,n,vals,o={})=>{vals.forEach((v,i)=>{const c=s.getCell(n,i+1);c.value=v;c.border=box;c.font={name:'Arial',size:10,bold:!!o.bold,color:{argb:o.color||'FF111827'}};c.alignment={vertical:'middle',wrapText:true,horizontal:o.head?'center':typeof v=='number'||(v&&v.formula)?'right':'left'};if(o.bg)c.fill=fill(o.bg)})};
+  const head={head:1,bold:1,color:'FFFFFFFF',bg:NAVY};
+  /* Trang 1: Tổng quan */
+  const loanList=[...new Set(R.map(refOf))].filter(k=>L[k]).map(k=>[k,L[k]]);
+  const t=sheet('Tổng quan','BÁO CÁO TỔNG QUAN CÔNG NỢ',[8,30,26,20,20,20,18,16]);
+  row(t,4,['STT','Người mượn nợ','Biên lai ghi nợ','Tiền gốc','Đã thu','Còn phải thu','Hạn gần nhất','Tình trạng'],head);
+  loanList.forEach(([k,l],i)=>{row(t,5+i,[i+1,l.muon,k,l.g,l.paid,l.left,vn(l.due),STL[l.st]],{bg:i%2?'FFF5F7FB':null});[4,5,6].forEach(c=>t.getCell(5+i,c).numFmt=NUM);
+    t.getCell(5+i,8).font={name:'Arial',size:10,bold:true,color:{argb:{ok:'FF15803D',od:'FFB42318',soon:'FFB45309',op:'FF1E3A8A'}[l.st]}}});
+  let n=5+loanList.length;const sum=(col,key)=>loanList.length?{formula:`SUM(${col}5:${col}${n-1})`,result:loanList.reduce((s,[,l])=>s+l[key],0)}:0;
+  row(t,n,['','TỔNG CỘNG','',sum('D','g'),sum('E','paid'),sum('F','left'),'',''],{bold:1,bg:'FFFFF3CD'});[4,5,6].forEach(c=>t.getCell(n,c).numFmt=NUM);
+  t.views=[{state:'frozen',ySplit:4}];
+  /* Trang 2: Danh sách */
+  const s=sheet('Danh sách chứng từ','DANH SÁCH CHỨNG TỪ',[7,28,26,26,26,26,18,14,18,14]);
+  row(s,4,['STT','Loại chứng từ','Mã chứng từ','Biên lai tham chiếu','Người mượn nợ','Chủ nợ','Số tiền','Ngày lập','Phương thức','Ngày lưu'],head);
+  R.forEach((h,i)=>{const w=who(h);row(s,5+i,[i+1,LB[h.t],h.d.code,refOf(h),w.muon,w.cho,Number(h.d.tien)||0,vn(h.d.ngay||h.d.ngayTB||h.d.ngayTinh),PM[h.d.pm||'bank'],new Date(h.ts).toLocaleDateString('vi-VN')],{bg:i%2?'FFF5F7FB':null});s.getCell(5+i,7).numFmt=NUM});
+  s.autoFilter={from:{row:4,column:1},to:{row:4+R.length,column:10}};s.views=[{state:'frozen',ySplit:4}];
+  /* Trang 3: Chi tiết từng chứng từ */
+  const c=sheet('Chi tiết','CHI TIẾT TỪNG CHỨNG TỪ',[34,80]);
+  const F={code:'Mã chứng từ',soBL:'Biên lai tham chiếu',ngay:'Ngày lập',ngayBL:'Ngày lập biên lai',ngayTB:'Ngày thông báo',ngayTT:'Ngày thanh toán',ngayTinh:'Ngày tính',muon:'Người mượn nợ',cho:'Chủ nợ',tenDi:'Người chuyển',tenDen:'Người nhận',tien:'Số tiền',tienTT:'Số tiền thanh toán',phi:'Phí dịch vụ',lai:'Lãi suất (%/ngày)',phiPS:'Phí phát sinh',laiPS:'Lãi phát sinh',tangThem:'Tổng tăng thêm',daTra:'Đã trả',han:'Hạn trả',cccd:'CCCD',sdt:'Số điện thoại',dc:'Địa chỉ',lydo:'Lý do',nd:'Nội dung',ghiChu:'Ghi chú',stkDen:'Số tài khoản nhận',nhDen:'Ngân hàng nhận',ft:'Mã giao dịch'};
+  const money_=['tien','tienTT','phi','phiPS','laiPS','tangThem','daTra'];n=4;
+  R.forEach((h,i)=>{c.mergeCells(n,1,n,2);row(c,n++,[`${i+1}. ${LB[h.t].toUpperCase()} — ${h.d.code}`],head);
+    Object.entries(h.d).forEach(([k,v])=>{if(['imgs','vq','hans','qr','pm'].includes(k)||v===''||v==null||typeof v=='object')return;
+      const m=money_.includes(k)&&!isNaN(Number(v)),date=/^\d{4}-\d\d-\d\d/.test(v);
+      row(c,n,[F[k]||k,m?Number(v):date?vn(v):String(v)]);c.getCell(n,1).fill=fill('FFE8EEFB');c.getCell(n,1).font={name:'Arial',size:10,bold:true};if(m)c.getCell(n,2).numFmt=NUM;c.getCell(n,2).alignment={horizontal:'left',vertical:'middle',wrapText:true};n++});
+    if(h.t=='bl')hs(h.d).forEach((z,j)=>{if(!z.han)return;row(c,n,['Hạn trả kỳ '+(j+1),vn(z.han)+(Number(z.tien)?' — '+money(z.tien)+' đ':'')]);n++});n++});
+  const u=URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})),l=document.createElement('a');
+  l.href=u;l.download='bao-cao-cong-no-'+today()+'.xlsx';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+ catch(x){console.error(x);alert('Không xuất được Excel: '+errText(x))}}
 const find=id=>hist().find(h=>h.id==id);
 function edit(id){const h=find(id);if(!h)return;type=h.t;d={...h.d};editId=id;go2()}
 function go2(){$('hs').classList.add('hide');$('ed').classList.remove('hide');['BL','HD','TB','QH','TT','HS'].forEach(x=>$('t'+x).classList.remove('on'));$('t'+type.toUpperCase()).classList.add('on');build()}
 function del(id){if(!confirm('Xóa mục này khỏi lịch sử?'))return;wr(hist().filter(h=>h.id!=id));if(editId==id)editId=null;cnt();drawHist()}
 const hp=id=>pdf(find(id)),hr=id=>prn(find(id));
 
-async function pdf(o){if(!o)return;const el=$('off');el.innerHTML=tpl(o.t,o.d);
- try{const imgs=[...el.querySelectorAll('img')];await Promise.all(imgs.map(i=>i.complete?1:new Promise(r=>i.onload=r)));
- const {jsPDF}=window.jspdf,p=new jsPDF('p','mm','a4'),W=210,pages=[...el.children];
- for(let i=0;i<pages.length;i++){const cv=await html2canvas(pages[i],{scale:2,backgroundColor:'#fff',useCORS:true}),H=cv.height*W/cv.width;
-  if(i)p.addPage();p.addImage(cv.toDataURL('image/jpeg',.95),'JPEG',0,0,W,Math.min(H,297))}
- p.save(({bl:'Bien-lai-',hd:'Phieu-ghi-nhan-',tb:'Thong-bao-xu-ly-no-',tt:'Bien-lai-thanh-toan-no-',qh:'Xu-ly-no-qua-han-'}[o.t])+o.d.code.replace(/\//g,'-')+'.pdf')}
- catch(err){alert('Không xuất được PDF: '+err.message)}el.innerHTML=''}
+/* ===== Nạp thư viện (có nguồn dự phòng) ===== */
+const CDN=(c,j)=>['https://cdnjs.cloudflare.com/ajax/libs/'+c,'https://cdn.jsdelivr.net/npm/'+j];
+function need(ok,urls){if(ok())return Promise.resolve();return urls.reduce((p,u)=>p.catch(()=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=u;s.onload=()=>ok()?res():rej();s.onerror=()=>{s.remove();rej()};document.head.appendChild(s)})),Promise.reject()).catch(()=>{throw new Error('Không tải được thư viện, hãy kiểm tra Internet hoặc tắt trình chặn quảng cáo')})}
+const errText=x=>(x&&x.message)||(typeof x=='string'?x:x&&x.type?'sự kiện lỗi "'+x.type+'"':'không rõ nguyên nhân');
+/* ===== Xuất PDF ===== */
+async function shot(pg){
+  for(const scale of [2,1.4]){try{const cv=await html2canvas(pg,{scale,backgroundColor:'#fff',useCORS:true,logging:false,ignoreElements:n=>n.parentNode===document.body&&n.id!='off'});
+    const u=cv.toDataURL('image/jpeg',.95),h=cv.height/cv.width;cv.width=cv.height=0;if(u.length>100)return{u,h}}catch(x){console.warn('html2canvas',x)}}
+  /* Cách dựng ảnh thứ hai khi html2canvas không chạy được trên thiết bị */
+  await need(()=>window.htmlToImage,['https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js']);
+  const u=await htmlToImage.toJpeg(pg,{quality:.95,pixelRatio:2,backgroundColor:'#fff',style:{margin:'0',boxShadow:'none'}});
+  return{u,h:pg.offsetHeight/pg.offsetWidth}}
+let pdfBusy=false;
+async function pdf(o){if(!o||pdfBusy)return;pdfBusy=true;const el=$('off');
+  try{await need(()=>window.jspdf,CDN('jspdf/2.5.1/jspdf.umd.min.js','jspdf@2.5.1/dist/jspdf.umd.min.js'));
+    await need(()=>window.html2canvas,CDN('html2canvas/1.4.1/html2canvas.min.js','html2canvas@1.4.1/dist/html2canvas.min.js')).catch(()=>{});
+    el.innerHTML=tpl(o.t,o.d);
+    await Promise.all([...el.querySelectorAll('img')].map(i=>i.complete?1:new Promise(r=>i.onload=i.onerror=r)));
+    if(document.fonts)await document.fonts.ready;
+    const p=new window.jspdf.jsPDF('p','mm','a4'),pages=[...el.children].filter(c=>c.offsetHeight>0);
+    for(let i=0;i<pages.length;i++){const s=await shot(pages[i]);let w=210,h=w*s.h;if(h>297){w*=297/h;h=297}
+      if(i)p.addPage();p.addImage(s.u,'JPEG',(210-w)/2,0,w,h)}
+    p.save(({bl:'Bien-lai-',hd:'Phieu-ghi-nhan-',tb:'Thong-bao-xu-ly-no-',tt:'Bien-lai-thanh-toan-no-',qh:'Xu-ly-no-qua-han-'}[o.t])+String(o.d.code||'chung-tu').replace(/[\/\\]/g,'-')+'.pdf')}
+  catch(x){console.error(x);if(confirm('Không xuất được PDF: '+errText(x)+'.\n\nBấm OK để mở hộp thoại In, sau đó chọn "Lưu dưới dạng PDF".'))prn(o)}
+  finally{el.innerHTML='';pdfBusy=false}}
 function prn(o){if(!o)return;$('pa').innerHTML=tpl(o.t,o.d);setTimeout(()=>{print();setTimeout(()=>$('pa').innerHTML='',500)},150)}
 
 /* ===== Nhiều hạn trả ===== */
@@ -662,7 +712,7 @@ function resetDef(){if(!confirm('Khôi phục tài khoản nhận mặc định 
 function resetVQ(){d.vq={};build()}
 
 /* ===== Sao lưu / khôi phục lịch sử ===== */
-function bkBar(){return `<div class="acts" style="margin:0"><button class="btn g s" onclick="bkExp()">Sao lưu lịch sử (tải file JSON)</button><button class="btn g s" onclick="$('bkf').click()">Khôi phục từ file JSON</button><button class="btn g s" onclick="csvExp()">Xuất Excel (CSV)</button><input id="bkf" type="file" accept="application/json,.json" class="hide" onchange="bkImp(this.files[0]);this.value=''"></div>`}
+function bkBar(){return `<div class="acts" style="margin:0"><button class="btn g s" onclick="bkExp()">Sao lưu lịch sử (tải file JSON)</button><button class="btn g s" onclick="$('bkf').click()">Khôi phục từ file JSON</button><button class="btn g s" onclick="xlsxExp()">Xuất Excel (.xlsx)</button><input id="bkf" type="file" accept="application/json,.json" class="hide" onchange="bkImp(this.files[0]);this.value=''"></div>`}
 function bkExp(){const a=hist();if(!a.length){alert('Chưa có dữ liệu để sao lưu.');return}
  const u=URL.createObjectURL(new Blob([JSON.stringify(a)],{type:'application/json'})),l=document.createElement('a');l.href=u;l.download='lich-su-bien-lai-'+today()+'.json';l.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}
 function bkImp(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const n=JSON.parse(r.result);if(!Array.isArray(n))throw 0;
