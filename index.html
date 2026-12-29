@@ -135,6 +135,44 @@ input:focus{outline:2px solid #93b4ff;border-color:var(--pri)}
 .bl .qrv .qt{display:none;margin-top:10px;font-size:14px;line-height:1.7;color:#4b5563}
 .bl .qrv>.qt,.bl .qrv .fb .qt{display:block}
 </style>
+<style>
+textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:7px;font-size:14px;font-family:inherit;resize:vertical}
+.gc{border:1px solid #c7d2e6;border-left:4px solid #1e3a8a;border-radius:6px;background:#f8f9fc;padding:8px 12px;margin:10px 0 14px;font-size:12.5px;line-height:1.5;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere}
+.tb .gc{margin:4px 0 0;padding:4px 10px;font-size:11.5px;line-height:1.4}
+.tb:has(.gc) p{margin:5px 0}
+.tb:has(.gc) h3{margin:12px 0 6px}
+.tb:has(.gc) .lh{margin-bottom:12px}
+.tb:has(.gc) .key{margin:8px 0}
+.st.pn{background:#fee4e2;color:var(--bad)}
+</style>
+<style>
+.sh{position:relative}
+.cty{position:absolute;left:48px;right:48px;top:14px;z-index:2;font:600 11px/1.4 "Segoe UI",Arial,sans-serif;color:#1e3a8a;display:flex;justify-content:space-between;gap:12px}
+.vq .cty{color:#fff}
+.tb{height:auto;min-height:1122px;padding-bottom:70px}
+.vb{font-size:14px;line-height:1.6;color:#1f2937}
+.vb h1{text-align:center;color:#1e3a8a;font-size:20px;margin:10px 0 4px}.vb h3{color:#1e3a8a;font-size:15px;margin:14px 0 6px}
+.vb p{margin:5px 0;overflow-wrap:anywhere}.vb .c{text-align:center;font-weight:600}.vb .li{padding-left:14px}.vb .gap{height:10px}
+.vb .sg{display:flex;justify-content:space-around;text-align:center;padding:14px 0 80px}.vb .sg i{display:block;color:#888;font-size:12px}.vb .sg .nm{margin-top:64px;font-weight:700}
+.about{max-width:760px;margin:16px auto;padding:22px;background:#fff;border:1px solid var(--line);border-radius:12px;line-height:1.7}
+.about h2{margin:0 0 12px;color:var(--pri)}
+</style>
+<style>
+/* Trang thông báo quá hạn: thu gọn để nằm trọn khổ A4 */
+.tb.qh2 table{font-size:11px}.tb.qh2 th,.tb.qh2 td{padding:3px 8px;line-height:1.35}
+.tb.qh2 h3{margin:10px 0 6px}.tb.qh2 p{margin:5px 0}.tb.qh2 ul{font-size:12.5px;line-height:1.45}.tb.qh2 li{margin:4px 0}
+.tb.qh2 .sg{margin-top:16px}.tb.qh2 .sg .nm{margin-top:44px}
+</style>
+<style>
+/* Thu gọn để mỗi trang nằm trọn khổ A4 */
+.sh.bl{padding-top:36px;padding-bottom:20px}
+.bl .top{margin-bottom:12px;padding-bottom:10px}.bl .g2{margin-bottom:10px}
+.bl .bx{padding:9px 14px;margin-bottom:9px}.bl .bx h4{margin-bottom:5px;padding-bottom:5px}.bl .ln{padding:2px 0;line-height:1.35}
+.bl .warn,.bl .okw{padding:9px 14px;margin-bottom:9px;font-size:12.5px;line-height:1.4}.bl .warn li,.bl .okw li{margin:2px 0}.bl .warn h5,.bl .okw h5{margin-bottom:4px}
+.bl .leg{padding:8px 14px;margin-bottom:12px;font-size:12.5px}.bl .gc{margin:0 0 9px}.bl .sg .nm{margin-top:44px}
+.bl .okc{padding:14px 10px;min-height:0}.bl .okn{padding:12px 10px}.bl .okn .kv{padding:3px 0}
+.vb .gap{height:6px}.vb h3{margin:10px 0 4px}.vb .sg{padding:12px 0 0}.vb .sg .nm{margin-top:52px}
+</style>
 </head>
 <body>
 <header>HỆ THỐNG XUẤT CHỨNG TỪ NGUYỄN PHƯỚC - CTY CP TM TT HT TEAM</header>
@@ -217,7 +255,7 @@ function tplVB(x){const V=vbVals(x),fill=l=>e(l.replace(/\{(\w+)\}/g,(m,k)=>k in
  /* tự ngắt trang A4 theo độ dài văn bản */
  const m=document.createElement('div');m.style.cssText='position:fixed;left:-9999px;top:0;visibility:hidden';m.innerHTML='<div class="sh vb" style="min-height:0"></div>';document.body.appendChild(m);
  const box=m.firstChild,P=[];let cur=[];
- B.forEach(b=>{box.insertAdjacentHTML('beforeend',b);if(box.offsetHeight>1090&&cur.length){P.push(cur);cur=[];box.innerHTML=b}cur.push(b)});
+ B.forEach(b=>{box.insertAdjacentHTML('beforeend',b);if(box.offsetHeight>1123&&cur.length){P.push(cur);cur=[];box.innerHTML=b}cur.push(b)});
  P.push(cur);m.remove();
  return P.map(p=>`<div class="sh vb">${p.join('')}</div>`).join('')}
 </script>
@@ -443,7 +481,7 @@ function need(ok,urls){if(ok())return Promise.resolve();return urls.reduce((p,u)
 const errText=x=>(x&&x.message)||(typeof x=='string'?x:x&&x.type?'sự kiện lỗi "'+x.type+'"':'không rõ nguyên nhân');
 /* ===== Xuất PDF ===== */
 async function shot(pg){
-  for(const scale of [2,1.4]){try{const cv=await html2canvas(pg,{scale,backgroundColor:'#fff',useCORS:true,logging:false,ignoreElements:n=>n.parentNode===document.body&&n.id!='off'});
+  for(const scale of [2,1.4]){try{const cv=await html2canvas(pg,{scale,backgroundColor:'#fff',useCORS:true,logging:false,ignoreElements:n=>n.parentNode===document.body&&n.id!='off'&&n.tagName!='STYLE'});
     const u=cv.toDataURL('image/jpeg',.95),h=cv.height/cv.width;cv.width=cv.height=0;if(u.length>100)return{u,h}}catch(x){console.warn('html2canvas',x)}}
   /* Cách dựng ảnh thứ hai khi html2canvas không chạy được trên thiết bị */
   await need(()=>window.htmlToImage,['https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js']);
@@ -462,7 +500,7 @@ async function pdf(o){if(!o||pdfBusy)return;pdfBusy=true;const el=$('off');
     p.save(({bl:'Bien-lai-',hd:'Phieu-ghi-nhan-',tb:'Thong-bao-xu-ly-no-',tt:'Bien-lai-thanh-toan-no-',qh:'Xu-ly-no-qua-han-',vb:'Van-ban-thong-bao-no-'}[o.t])+String(o.d.code||'chung-tu').replace(/[\/\\]/g,'-')+'.pdf')}
   catch(x){console.error(x);if(confirm('Không xuất được PDF: '+errText(x)+'.\n\nBấm OK để mở hộp thoại In, sau đó chọn "Lưu dưới dạng PDF".'))prn(o)}
   finally{el.innerHTML='';pdfBusy=false}}
-function prn(o){if(!o)return;$('pa').innerHTML=tpl(o.t,o.d);imgWait($('pa')).then(()=>setTimeout(()=>{print();setTimeout(()=>$('pa').innerHTML='',500)},150))}
+function prn(o){if(!o)return;$('pa').innerHTML=tpl(o.t,o.d);imgWait($('pa')).then(()=>setTimeout(()=>{$('pa').querySelectorAll('.sh').forEach(s=>{const h=s.offsetHeight;if(h>1123)s.style.zoom=1122/h})},50)).then(()=>setTimeout(()=>{print();setTimeout(()=>$('pa').innerHTML='',500)},150))}
 
 /* ===== Nhiều hạn trả ===== */
 const hs=x=>{let a=Array.isArray(x.hans)?x.hans:[{han:x.han||'',tien:''}];a=a.filter(z=>z.han).sort((p,q)=>p.han<q.han?-1:1);return a.length?a:[{han:'',tien:''}]};
@@ -685,7 +723,7 @@ ${R('Đã thanh toán trước','',money(dt))}
 ${R('CÒN PHẢI THANH TOÁN','',money(con),true,'#b42318')}</table>
 <p style="margin-top:12px;font-size:12.5px;color:#667085">Biểu phí áp dụng: phí nhắc nợ ${money(phi)} VNĐ/lần, lãi suất quá hạn ${L}%/ngày (tương đương ${nam}%/năm), cộng thêm phí sau mỗi chu kỳ ${ckt}.</p>
 ${ft(1)}</div>
-<div class="sh tb">
+<div class="sh tb qh2">
 <h3 style="margin-top:0">2. BIỂU PHÍ TĂNG THÊM THEO TỪNG MỐC QUÁ HẠN</h3>
 <p>Mức tăng thêm theo biểu phí: <b>mỗi ngày</b> lãi tăng <b>${money(perD)} VNĐ</b>; <b>mỗi chu kỳ ${ckt}</b> tổng nợ tăng thêm <b style="color:#b42318">${money(phi+perL)} VNĐ</b> (phí ${money(phi)} + lãi ${money(perL)}).</p>
 <table><tr><th>Mốc quá hạn</th><th>Số lần phí</th><th style="text-align:right">Phí nhắc nợ cộng dồn</th><th style="text-align:right">Lãi quá hạn cộng dồn</th><th style="text-align:right">Tổng tăng thêm</th><th style="text-align:right">Tăng thêm so với mốc trước</th></tr>
@@ -830,16 +868,6 @@ function evPages(t,x){const A=(x.imgs||[]).filter(z=>z&&z.src);if(!A.length)retu
 
 $('vqShow').checked=vqOn;cnt();build();
 </script>
-<style>
-textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:7px;font-size:14px;font-family:inherit;resize:vertical}
-.gc{border:1px solid #c7d2e6;border-left:4px solid #1e3a8a;border-radius:6px;background:#f8f9fc;padding:8px 12px;margin:10px 0 14px;font-size:12.5px;line-height:1.5;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere}
-.tb .gc{margin:4px 0 0;padding:4px 10px;font-size:11.5px;line-height:1.4}
-.tb:has(.gc) p{margin:5px 0}
-.tb:has(.gc) h3{margin:12px 0 6px}
-.tb:has(.gc) .lh{margin-bottom:12px}
-.tb:has(.gc) .key{margin:8px 0}
-.st.pn{background:#fee4e2;color:var(--bad)}
-</style>
 <script>
 /* ===== BỔ SUNG: trạng thái phí nạp - rút và ghi chú chứng từ ===== */
 const PNL={paid:'Đã trả',unpaid:'Chưa trả'};
@@ -885,18 +913,6 @@ card=function(h,L){const x=h.d;let o=card0(h,L);
 
 build();
 </script>
-<style>
-.sh{position:relative}
-.cty{position:absolute;left:48px;right:48px;top:14px;z-index:2;font:600 11px/1.4 "Segoe UI",Arial,sans-serif;color:#1e3a8a;display:flex;justify-content:space-between;gap:12px}
-.vq .cty{color:#fff}
-.tb{height:auto;min-height:1122px;padding-bottom:70px}
-.vb{font-size:14px;line-height:1.6;color:#1f2937}
-.vb h1{text-align:center;color:#1e3a8a;font-size:20px;margin:10px 0 4px}.vb h3{color:#1e3a8a;font-size:15px;margin:14px 0 6px}
-.vb p{margin:5px 0;overflow-wrap:anywhere}.vb .c{text-align:center;font-weight:600}.vb .li{padding-left:14px}.vb .gap{height:10px}
-.vb .sg{display:flex;justify-content:space-around;text-align:center;padding:14px 0 80px}.vb .sg i{display:block;color:#888;font-size:12px}.vb .sg .nm{margin-top:64px;font-weight:700}
-.about{max-width:760px;margin:16px auto;padding:22px;background:#fff;border:1px solid var(--line);border-radius:12px;line-height:1.7}
-.about h2{margin:0 0 12px;color:var(--pri)}
-</style>
 <section id="gt" class="hide"><div class="about">
 <h2>Giới thiệu Web</h2>
 <p><b>Hệ thống xuất chứng từ Nguyễn Phước</b> giúp lập, lưu, tra cứu và xuất PDF chứng từ ghi nợ, thanh toán và xử lý nợ.</p>
