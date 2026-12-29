@@ -144,7 +144,9 @@ input:focus{outline:2px solid #93b4ff;border-color:var(--pri)}
 <button id="tTB" onclick="go('tb')">Thông báo xử lý nợ</button>
 <button id="tQH" onclick="go('qh')">Xử lý nợ quá hạn</button>
 <button id="tTT" onclick="go('tt')">Biên lai thanh toán nợ</button>
+<button id="tVB" onclick="go('vb')">Văn bản thông báo nợ</button>
 <button id="tHS" onclick="go('hs')">Lịch sử (<span id="cnt">0</span>)</button>
+<button id="tGT" onclick="go('gt')">Giới thiệu Web</button>
 <label class="sw"><input type="checkbox" id="vqShow" onchange="setVQShow(this.checked)"> Hiển thị phiếu thanh toán VietQR</label>
 </nav>
 <main id="ed">
@@ -157,6 +159,7 @@ input:focus{outline:2px solid #93b4ff;border-color:var(--pri)}
 <button id="btnTB" class="btn g hide" onclick="toTB(d)">Xuất thông báo xử lý nợ</button>
 <button id="btnTT" class="btn g hide" onclick="toTT(d)">Xuất biên lai thanh toán nợ</button>
 <button id="btnQH" class="btn g hide" onclick="toQH(d)">Xuất xử lý nợ quá hạn</button>
+<button id="btnVB" class="btn g hide" onclick="toVB(d)">Xuất văn bản thông báo nợ</button>
 </div>
 <div class="note">Dữ liệu lưu trên trình duyệt của thiết bị này. Chỉ lập chứng từ cho giao dịch có thật.</div></div>
 <div id="pvwrap"><div id="pvbox"></div></div>
@@ -164,6 +167,60 @@ input:focus{outline:2px solid #93b4ff;border-color:var(--pri)}
 <section id="hs" class="hist hide"></section>
 <div id="off"></div><div id="pa" style="position:fixed;left:-9999px;top:0"></div>
 
+<script>
+/* ===== BỔ SUNG: hằng số và văn bản thông báo nợ ===== */
+const DEFCTY='Nguyễn Phước DEV TOOL',SDT='0384333135';
+const genVB=()=>uniq('vb',()=>'VBTBNNHP/'+rnd(4)+'/'+rnd(4));
+const VBMAU=`^ CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM
+^ Độc lập - Tự do - Hạnh phúc
+
+# THÔNG BÁO TIỀN NỢ VÀ THỜI HẠN XỬ LÝ NỢ QUÁ HẠN
+^ Số: {code} - Ngày {ngayTinh}
+
+Kính gửi Ông/Bà: {muon}
+Bên cho mượn: {cho}
+
+## 1. Khoản nợ
+Theo Biên lai ghi nợ số {soBL} lập ngày {ngayBL}, Ông/Bà đã mượn số tiền {tien} VNĐ ({chu}).
+Hạn trả thỏa thuận: {han}.
+
+## 2. Số tiền phải thanh toán tính đến ngày {ngayTinh}
+- Tiền gốc: {tien} VNĐ
+- Số ngày quá hạn: {soNgay} ngày
+- Phí nhắc nợ: {phiPS} VNĐ
+- Lãi quá hạn: {laiPS} VNĐ
+- Đã thanh toán: {daTra} VNĐ
+- CÒN PHẢI THANH TOÁN: {conLai} VNĐ
+- Phí dịch vụ nạp - rút: {phiNap} VNĐ ({ttPhiNap})
+
+## 3. Thời hạn xử lý nợ
+Đề nghị Ông/Bà thanh toán chậm nhất vào ngày {hanXL}.
+Chuyển khoản đến: {nh} - Số tài khoản {stk} - Chủ tài khoản {chuTK}.
+Nếu có ý kiến về số liệu, vui lòng phản hồi trước thời hạn trên để hai bên đối chiếu. Trường hợp không thỏa thuận được, Bên cho mượn có quyền yêu cầu Tòa án có thẩm quyền giải quyết theo quy định của pháp luật.
+
+[CHỮ KÝ]`;
+function toVB(x){const H=Array.isArray(x.hans)?hs(x):null,n=blank('vb');
+ Object.assign(n,{soBL:x.soBL||x.code,ngayBL:x.ngayBL||x.ngay,cho:x.cho,muon:x.muon,tien:x.tien,chu:x.chu||words(x.tien),han:x.han||(H&&H[0].han)||today(),phi:x.phi,lai:x.lai,chuKy:x.chuKy||7,daTra:x.daTra||0,qrTen:x.qrTen,qrStk:x.qrStk,qrNh:x.qrNh});
+ calcQH(n);cpVQ(n,x);type='vb';editId=null;d=n;go2()}
+function mkVB(id){const h=find(id);if(h)toVB(h.d)}
+function vbVals(x){const g=Number(x.tien)||0,tang=Number(x.tangThem)||0,dt=Number(x.daTra)||0;
+ return{code:x.code,soBL:x.soBL,ngayBL:dmy(x.ngayBL),ngayTinh:dmy(x.ngayTinh),hanXL:dmy(x.hanXL),han:dmy(x.han),cho:x.cho,muon:x.muon,cty:x.cty===undefined?DEFCTY:x.cty,tien:money(g),chu:x.chu||words(g),soNgay:odQ(x),phi:money(x.phi),lai:String(x.lai).replace('.',','),phiPS:money(x.phiPS),laiPS:money(x.laiPS),tang:money(tang),daTra:money(dt),conLai:money(Math.max(0,g+tang-dt)),phiNap:money(x.phiNap),ttPhiNap:PNL[x.phiNapTT||'paid'].toLowerCase(),stk:x.qrStk,nh:x.qrNh,chuTK:x.qrTen}}
+function tplVB(x){const V=vbVals(x),fill=l=>e(l.replace(/\{(\w+)\}/g,(m,k)=>k in V?String(V[k]??''):m));
+ const sg=`<div class="sg"><div><b class="t">NGƯỜI MƯỢN NỢ</b><i>(Ký và ghi rõ họ tên)</i><div class="nm">${e(x.muon)}</div></div><div><b class="t">NGƯỜI CHO MƯỢN</b><i>(Ký và ghi rõ họ tên)</i><div class="nm">${e(x.cho)}</div></div></div>`;
+ const B=String(x.noiDung??VBMAU).split('\n').map(l=>{l=l.trim();
+  if(!l)return'<div class="gap"></div>';if(l=='[CHỮ KÝ]')return sg;
+  if(l.startsWith('## '))return`<h3>${fill(l.slice(3))}</h3>`;if(l.startsWith('# '))return`<h1>${fill(l.slice(2))}</h1>`;
+  if(l.startsWith('^ '))return`<div class="c">${fill(l.slice(2))}</div>`;if(l.startsWith('- '))return`<div class="li">• ${fill(l.slice(2))}</div>`;
+  return`<p>${fill(l)}</p>`});
+ const note=String(x.ghiChu||'').trim();
+ if(note){const i=B.indexOf(sg);B.splice(i<0?B.length:i,0,`<div class="gc"><b>Ghi chú chứng từ:</b> ${e(note)}</div>`)}
+ /* tự ngắt trang A4 theo độ dài văn bản */
+ const m=document.createElement('div');m.style.cssText='position:fixed;left:-9999px;top:0;visibility:hidden';m.innerHTML='<div class="sh vb" style="min-height:0"></div>';document.body.appendChild(m);
+ const box=m.firstChild,P=[];let cur=[];
+ B.forEach(b=>{box.insertAdjacentHTML('beforeend',b);if(box.offsetHeight>1090&&cur.length){P.push(cur);cur=[];box.innerHTML=b}cur.push(b)});
+ P.push(cur);m.remove();
+ return P.map(p=>`<div class="sh vb">${p.join('')}</div>`).join('')}
+</script>
 <script>
 const $=id=>document.getElementById(id);
 const e=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -201,6 +258,7 @@ hd:[['tien','Số tiền giao dịch (VNĐ)','number'],['ft','Mã giao dịch (F
 const blank0=t=>t=='bl'?{ngay:today(),cho:'',muon:'',tien:'',chu:'',hans:[{han:today(),tien:''}],lai:0.055,phi:2000,phiNap:0,qrTen:'',qrStk:'',qrNh:'',qrNd:'',qr:'',code:genBL()}
  :t=='tt'?{soBL:'',ngayBL:today(),cho:'',muon:'',tien:'',chu:'',han:today(),tg:nowLocal(),phi:5000,lai:0.055,chuKy:7,phiNap:0,phiPS:0,laiPS:0,tienTT:'',hinhThuc:'Chuyển khoản ngân hàng',ft:'',nd:'',tenDi:'',qrTen:'',qrStk:'',qrNh:'',code:genTT()}
  :t=='qh'?{soBL:'',ngayBL:today(),ngayTinh:today(),cho:'',muon:'',tien:'',chu:'',han:today(),phiNap:0,phi:5000,lai:0.055,chuKy:7,phiPS:0,laiPS:0,tangThem:0,daTra:0,qrTen:'',qrStk:'',qrNh:'',code:genQH()}
+ :t=='vb'?{soBL:'',ngayBL:today(),ngayTinh:today(),hanXL:addDay(today(),7),cho:'',muon:'',tien:'',chu:'',han:today(),phi:5000,lai:0.055,chuKy:7,phiPS:0,laiPS:0,tangThem:0,daTra:0,phiNap:0,noiDung:VBMAU,qrTen:'',qrStk:'',qrNh:'',code:genVB()}
  :t=='tb'?{soBL:'',ngayBL:today(),ngayTB:today(),cho:'',muon:'',tien:'',chu:'',han:today(),phiNap:0,phi:5000,lai:0.055,chuKy:7,qrTen:'',qrStk:'',qrNh:'',code:genTB()}
  :{tien:'',ft:'',tg:nowLocal(),tt:'Đã chuyển',nd:'',tenDi:'',nhDi:'',stkDi:'',tenDen:'',nhDen:'',stkDen:'',code:genHD()};
 
@@ -220,28 +278,30 @@ const blank=t=>{const o=blank0(t),D=defs();o.pm='bank';o.vq={};
 const cpVQ=(n,x)=>{n.pm=x.pm||'bank';const v=x.vq||{};n.vq={};['ten','stk','nh','bin','cn','nen'].forEach(k=>{if(v[k])n.vq[k]=v[k]})};
 let type='bl',d=blank('bl'),editId=null;
 
-function go(v){['BL','HD','TB','QH','TT','HS'].forEach(x=>$('t'+x).classList.remove('on'));
+function go(v){['BL','HD','TB','QH','TT','VB','GT','HS'].forEach(x=>$('t'+x).classList.remove('on'));
+ $('gt').classList.toggle('hide',v!='gt');if(v=='gt'){$('tGT').classList.add('on');$('ed').classList.add('hide');$('hs').classList.add('hide');return}
  if(v=='hs'){$('tHS').classList.add('on');$('ed').classList.add('hide');$('hs').classList.remove('hide');drawHist();return}
  $('hs').classList.add('hide');$('ed').classList.remove('hide');$('t'+v.toUpperCase()).classList.add('on');
  if(v!=type||editId){type=v;editId=null;d=blank(v)}build()}
 function fresh(){editId=null;d=blank(type);build()}
 function build(){
- $('ft').textContent=({bl:'Biên lai ghi nợ',hd:'Phiếu ghi nhận thanh toán',tb:'Thông báo xử lý nợ',tt:'Biên lai thanh toán nợ',qh:'Xử lý nợ quá hạn'}[type])+(editId?' (đang chỉnh sửa)':'');
- let h=`<label>${{bl:'Số biên lai',hd:'Mã giao dịch',tb:'Mã thông báo (nội bộ, dùng cho lịch sử và tên file)',tt:'Số biên lai thanh toán',qh:'Mã xử lý nợ quá hạn (nội bộ, dùng cho lịch sử và tên file)'}[type]} (tự tạo, có thể sửa)</label><div class="row"><input id="f_code" value="${e(d.code)}" oninput="d.code=this.value;draw()"><button class="btn g s" style="flex:none" onclick="regen()">Đổi số</button></div>`;
- FIELDS[type].forEach(([k,l,t])=>{h+=`<label>${l}</label><input id="f_${k}" type="${t}" ${t=='number'?'step="any"':''} value="${e(d[k])}" oninput="chg('${k}',this.value)">`;if(type=='bl'&&k=='chu')h+=hform();if(type=='tt'&&k=='tienTT')h+='<button class="btn g s" style="margin-top:8px" onclick="recalcTT()">Tính lại phí & lãi tự động</button>';if(type=='qh'&&k=='tangThem')h+='<button class="btn g s" style="margin-top:8px" onclick="recalcQH()">Tính lại tăng thêm theo biểu phí</button>'});
+ $('ft').textContent=({bl:'Biên lai ghi nợ',hd:'Phiếu ghi nhận thanh toán',tb:'Thông báo xử lý nợ',tt:'Biên lai thanh toán nợ',qh:'Xử lý nợ quá hạn',vb:'Văn bản thông báo nợ'}[type])+(editId?' (đang chỉnh sửa)':'');
+ let h=`<label>${{bl:'Số biên lai',hd:'Mã giao dịch',tb:'Mã thông báo (nội bộ, dùng cho lịch sử và tên file)',tt:'Số biên lai thanh toán',qh:'Mã xử lý nợ quá hạn (nội bộ, dùng cho lịch sử và tên file)',vb:'Số văn bản'}[type]} (tự tạo, có thể sửa)</label><div class="row"><input id="f_code" value="${e(d.code)}" oninput="d.code=this.value;draw()"><button class="btn g s" style="flex:none" onclick="regen()">Đổi số</button></div>`;
+ FIELDS[type].forEach(([k,l,t])=>{h+=`<label>${l}</label><input id="f_${k}" type="${t}" ${t=='number'?'step="any"':''} value="${e(d[k])}" oninput="chg('${k}',this.value)">`;if(type=='bl'&&k=='chu')h+=hform();if(type=='tt'&&k=='tienTT')h+='<button class="btn g s" style="margin-top:8px" onclick="recalcTT()">Tính lại phí & lãi tự động</button>';if((type=='qh'||type=='vb')&&k=='tangThem')h+='<button class="btn g s" style="margin-top:8px" onclick="recalcQH()">Tính lại tăng thêm theo biểu phí</button>'});
  if(type=='bl')h+=`<label>Ảnh mã QR (tải lên: tự cắt QR và điền thông tin)</label><input type="file" accept="image/*" onchange="upQR(this.files[0])"><label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:13.5px"><input type="checkbox" style="width:auto" ${autoCrop?'checked':''} onchange="autoCrop=this.checked;procQR()"> Tự động cắt xén, chỉ lấy mã QR giao dịch</label><div class="note">${e(qrMsg)}</div>${d.qr?'<button class="btn r s" style="margin-top:6px" onclick="d.qr=\'\';build()">Xóa ảnh QR</button>':''}`;
  h+=evForm();h+=vqForm();$('form').innerHTML=h;$('btnTB').classList.toggle('hide',type!='bl');$('btnQH').classList.toggle('hide',type!='bl'&&type!='tb');$('btnTT').classList.toggle('hide',type!='bl'&&type!='tb'&&type!='qh');draw()}
-function regen(){d.code=type=='bl'?genBL():type=='tb'?genTB():type=='tt'?genTT():type=='qh'?genQH():genHD();$('f_code').value=d.code;draw()}
+function regen(){d.code=type=='bl'?genBL():type=='tb'?genTB():type=='tt'?genTT():type=='qh'?genQH():type=='vb'?genVB():genHD();$('f_code').value=d.code;draw()}
 function chg(k,v){if(NAMEKEYS.includes(k)){const u=upr(v);if(u!==v){const el=$('f_'+k);if(el){const p=el.selectionStart;el.value=u;try{el.setSelectionRange(p,p)}catch(_){}}v=u}}
  d[k]=v;if((k=='qrTen'||k=='qrStk')&&type!='hd'){d.vq=d.vq||{};const kk=k=='qrTen'?'ten':'stk';d.vq[kk]=kk=='ten'?noDau(v).toLocaleUpperCase('vi-VN'):v;const el=$('vq_'+kk);if(el)el.value=d.vq[kk]}
- if((type=='bl'||type=='tb'||type=='tt'||type=='qh')&&k=='tien'){d.chu=v?words(v):'';$('f_chu').value=d.chu}
+ if((type=='bl'||type=='tb'||type=='tt'||type=='qh'||type=='vb')&&k=='tien'){d.chu=v?words(v):'';$('f_chu').value=d.chu}
  if(type=='tt'&&['tien','han','tg','phi','lai','chuKy'].includes(k)){calcTT(d);['phiPS','laiPS','tienTT'].forEach(z=>{const el=$('f_'+z);if(el)el.value=d[z]})}
- if(type=='qh'){if(['tien','han','ngayTinh','phi','lai','chuKy'].includes(k)){calcQH(d);['phiPS','laiPS','tangThem'].forEach(z=>{const el=$('f_'+z);if(el)el.value=d[z]})}else if(k=='phiPS'||k=='laiPS'){d.tangThem=(Number(d.phiPS)||0)+(Number(d.laiPS)||0);const el=$('f_tangThem');if(el)el.value=d.tangThem}}
+ if(type=='qh'||type=='vb'){if(['tien','han','ngayTinh','phi','lai','chuKy'].includes(k)){calcQH(d);['phiPS','laiPS','tangThem'].forEach(z=>{const el=$('f_'+z);if(el)el.value=d[z]})}else if(k=='phiPS'||k=='laiPS'){d.tangThem=(Number(d.phiPS)||0)+(Number(d.laiPS)||0);const el=$('f_tangThem');if(el)el.value=d.tangThem}}
  draw()}
 function upQR_old(f){if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const m=600,s=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);d.qr=c.toDataURL('image/png');build()};im.src=r.result};r.readAsDataURL(f)}
 
 function tpl(t,x){x=UPX(x);return tpl0(t,x)+vqPage(t,x)+evPages(t,x)}
 function tpl0(t,x){
+ if(t=='vb')return tplVB(x);
  if(t=='tb')return tplTB(x);
  if(t=='tt')return tplTT(x);
  if(t=='qh')return tplQH(x);
@@ -300,7 +360,7 @@ function save(){const a=hist();d.code=(d.code||'').trim();
  wr(a);cnt();build();return true}
 function cnt(){$('cnt').textContent=hist().length}
 const HSQ={name:'',code:'',type:'',st:'',view:'all'};
-const LB={bl:'Biên lai',hd:'Phiếu ghi nhận',tb:'Thông báo nợ',tt:'Thanh toán nợ',qh:'Nợ quá hạn'};
+const LB={bl:'Biên lai',hd:'Phiếu ghi nhận',tb:'Thông báo nợ',tt:'Thanh toán nợ',qh:'Nợ quá hạn',vb:'Văn bản nợ'};
 const STL={ok:'Đã tất toán',od:'Quá hạn',soon:'Sắp đến hạn',op:'Đang nợ'};
 const clean=v=>upr(v).normalize('NFC').trim().replace(/\s+/g,' ');
 const who=h=>h.t=='hd'?{muon:clean(h.d.tenDi),cho:clean(h.d.tenDen)}:{muon:clean(h.d.muon),cho:clean(h.d.cho)};
@@ -314,7 +374,7 @@ function loans(a){const m={};a.filter(h=>h.t=='bl').forEach(h=>{const x=h.d,g=Nu
 function card(h,L){const x=h.d,w=who(h),l=L[refOf(h)];
  return `<div class="hi"><div><span class="tag ${h.t=='hd'||h.t=='tt'?'h':''}">${LB[h.t]}</span> <b>${e(x.code)}</b>${h.t=='bl'&&l?`<span class="st ${l.st}">${STL[l.st]}${l.st!='ok'&&l.due?' · hạn '+dmy(l.due):''}</span>`:''}
  <div class="note">${h.t=='hd'?e(w.muon)+' → '+e(w.cho):'Người mượn: <b>'+e(w.muon)+'</b> · Chủ nợ: <b>'+e(w.cho)+'</b>'}${h.t!='bl'&&h.t!='hd'&&x.soBL?' · theo biên lai '+e(x.soBL):''} · ${money(x.tien)} VNĐ · ${PM[x.pm||'bank']}${(x.imgs||[]).length?' · '+x.imgs.length+' ảnh chứng từ':''} · lưu ${new Date(h.ts).toLocaleString('vi-VN')}</div></div>
- <div class="acts" style="margin:0"><button class="btn s" onclick="edit('${h.id}')">Sửa</button>${h.t=='bl'?`<button class="btn g s" onclick="mkTB('${h.id}')">Thông báo nợ</button>`:''}${h.t=='bl'||h.t=='tb'?`<button class="btn g s" onclick="mkQH('${h.id}')">Nợ quá hạn</button>`:''}${h.t=='bl'||h.t=='tb'||h.t=='qh'?`<button class="btn g s" onclick="mkTT('${h.id}')">Thanh toán nợ</button>`:''}<button class="btn g s" onclick="hp('${h.id}')">Tải PDF</button><button class="btn g s" onclick="hr('${h.id}')">In PDF</button><button class="btn r s" onclick="del('${h.id}')">Xóa</button></div></div>`}
+ <div class="acts" style="margin:0"><button class="btn s" onclick="edit('${h.id}')">Sửa</button>${h.t=='bl'?`<button class="btn g s" onclick="mkTB('${h.id}')">Thông báo nợ</button>`:''}${h.t=='bl'||h.t=='tb'?`<button class="btn g s" onclick="mkQH('${h.id}')">Nợ quá hạn</button>`:''}${h.t=='bl'||h.t=='tb'||h.t=='qh'?`<button class="btn g s" onclick="mkTT('${h.id}')">Thanh toán nợ</button>`:''}${h.t=='bl'||h.t=='tb'||h.t=='qh'?`<button class="btn g s" onclick="mkVB('${h.id}')">Văn bản nợ</button>`:''}<button class="btn g s" onclick="hp('${h.id}')">Tải PDF</button><button class="btn g s" onclick="hr('${h.id}')">In PDF</button><button class="btn r s" onclick="del('${h.id}')">Xóa</button></div></div>`}
 const norm=v=>noDau(String(v||'').normalize('NFC')).toLowerCase().trim().replace(/\s+/g,' ');
 function hsRows(a,L){return a.filter(h=>{const l=L[refOf(h)];
  return norm(who(h).muon).includes(norm(HSQ.name))&&norm(h.d.code+' '+(h.d.soBL||'')+' '+(h.d.ft||'')).includes(norm(HSQ.code))&&(!HSQ.type||h.t==HSQ.type)&&(!HSQ.st||(l&&l.st==HSQ.st))})}
@@ -355,13 +415,13 @@ async function xlsxExp(){const a=hist(),L=loans(a),R=hsRows(a,L);if(!R.length){a
   row(t,n,['','TỔNG CỘNG','',sum('D','g'),sum('E','paid'),sum('F','left'),'',''],{bold:1,bg:'FFFFF3CD'});[4,5,6].forEach(c=>t.getCell(n,c).numFmt=NUM);
   t.views=[{state:'frozen',ySplit:4}];
   /* Trang 2: Danh sách */
-  const s=sheet('Danh sách chứng từ','DANH SÁCH CHỨNG TỪ',[7,28,26,26,26,26,18,14,18,14,18,16,40]);
-  row(s,4,['STT','Loại chứng từ','Mã chứng từ','Biên lai tham chiếu','Người mượn nợ','Chủ nợ','Số tiền','Ngày lập','Phương thức','Ngày lưu','Phí nạp - rút','Trạng thái phí','Ghi chú chứng từ'],head);
-  R.forEach((h,i)=>{const w=who(h);row(s,5+i,[i+1,LB[h.t],h.d.code,refOf(h),w.muon,w.cho,Number(h.d.tien)||0,vn(h.d.ngay||h.d.ngayTB||h.d.ngayTinh),PM[h.d.pm||'bank'],new Date(h.ts).toLocaleDateString('vi-VN'),Number(h.d.phiNap)||0,PNL[h.d.phiNapTT||'paid'],h.d.ghiChu||''],{bg:i%2?'FFF5F7FB':null});s.getCell(5+i,7).numFmt=NUM;s.getCell(5+i,11).numFmt=NUM});
-  s.autoFilter={from:{row:4,column:1},to:{row:4+R.length,column:13}};s.views=[{state:'frozen',ySplit:4}];
+  const s=sheet('Danh sách chứng từ','DANH SÁCH CHỨNG TỪ',[7,28,26,26,26,26,18,14,18,14,18,16,40,30]);
+  row(s,4,['STT','Loại chứng từ','Mã chứng từ','Biên lai tham chiếu','Người mượn nợ','Chủ nợ','Số tiền','Ngày lập','Phương thức','Ngày lưu','Phí nạp - rút','Trạng thái phí','Ghi chú chứng từ','Cty đại diện pháp luật'],head);
+  R.forEach((h,i)=>{const w=who(h);row(s,5+i,[i+1,LB[h.t],h.d.code,refOf(h),w.muon,w.cho,Number(h.d.tien)||0,vn(h.d.ngay||h.d.ngayTB||h.d.ngayTinh),PM[h.d.pm||'bank'],new Date(h.ts).toLocaleDateString('vi-VN'),Number(h.d.phiNap)||0,PNL[h.d.phiNapTT||'paid'],h.d.ghiChu||'',h.d.cty||DEFCTY],{bg:i%2?'FFF5F7FB':null});s.getCell(5+i,7).numFmt=NUM;s.getCell(5+i,11).numFmt=NUM});
+  s.autoFilter={from:{row:4,column:1},to:{row:4+R.length,column:14}};s.views=[{state:'frozen',ySplit:4}];
   /* Trang 3: Chi tiết từng chứng từ */
   const c=sheet('Chi tiết','CHI TIẾT TỪNG CHỨNG TỪ',[34,80]);
-  const F={code:'Mã chứng từ',soBL:'Biên lai tham chiếu',ngay:'Ngày lập',ngayBL:'Ngày lập biên lai',ngayTB:'Ngày thông báo',ngayTT:'Ngày thanh toán',ngayTinh:'Ngày tính',muon:'Người mượn nợ',cho:'Chủ nợ',tenDi:'Người chuyển',tenDen:'Người nhận',tien:'Số tiền',tienTT:'Số tiền thanh toán',phi:'Phí dịch vụ',lai:'Lãi suất (%/ngày)',phiPS:'Phí phát sinh',laiPS:'Lãi phát sinh',tangThem:'Tổng tăng thêm',daTra:'Đã trả',han:'Hạn trả',cccd:'CCCD',sdt:'Số điện thoại',dc:'Địa chỉ',lydo:'Lý do',nd:'Nội dung',ghiChu:'Ghi chú',stkDen:'Số tài khoản nhận',nhDen:'Ngân hàng nhận',ft:'Mã giao dịch',phiNap:'Phí dịch vụ nạp - rút',phiNapTT:'Trạng thái phí nạp - rút'};
+  const F={code:'Mã chứng từ',soBL:'Biên lai tham chiếu',ngay:'Ngày lập',ngayBL:'Ngày lập biên lai',ngayTB:'Ngày thông báo',ngayTT:'Ngày thanh toán',ngayTinh:'Ngày tính',muon:'Người mượn nợ',cho:'Chủ nợ',tenDi:'Người chuyển',tenDen:'Người nhận',tien:'Số tiền',tienTT:'Số tiền thanh toán',phi:'Phí dịch vụ',lai:'Lãi suất (%/ngày)',phiPS:'Phí phát sinh',laiPS:'Lãi phát sinh',tangThem:'Tổng tăng thêm',daTra:'Đã trả',han:'Hạn trả',cccd:'CCCD',sdt:'Số điện thoại',dc:'Địa chỉ',lydo:'Lý do',nd:'Nội dung',ghiChu:'Ghi chú',stkDen:'Số tài khoản nhận',nhDen:'Ngân hàng nhận',ft:'Mã giao dịch',phiNap:'Phí dịch vụ nạp - rút',phiNapTT:'Trạng thái phí nạp - rút',cty:'Cty đại diện pháp luật',hanXL:'Hạn xử lý nợ',noiDung:'Nội dung văn bản'};
   const money_=['phiNap','tien','tienTT','phi','phiPS','laiPS','tangThem','daTra'];n=4;
   R.forEach((h,i)=>{c.mergeCells(n,1,n,2);row(c,n++,[`${i+1}. ${LB[h.t].toUpperCase()} — ${h.d.code}`],head);
     Object.entries(h.d).forEach(([k,v])=>{if(['imgs','vq','hans','qr','pm'].includes(k)||v===''||v==null||typeof v=='object')return;
@@ -373,7 +433,7 @@ async function xlsxExp(){const a=hist(),L=loans(a),R=hsRows(a,L);if(!R.length){a
  catch(x){console.error(x);alert('Không xuất được Excel: '+errText(x))}}
 const find=id=>hist().find(h=>h.id==id);
 function edit(id){const h=find(id);if(!h)return;type=h.t;d={...h.d};editId=id;go2()}
-function go2(){$('hs').classList.add('hide');$('ed').classList.remove('hide');['BL','HD','TB','QH','TT','HS'].forEach(x=>$('t'+x).classList.remove('on'));$('t'+type.toUpperCase()).classList.add('on');build()}
+function go2(){$('hs').classList.add('hide');$('ed').classList.remove('hide');$('gt').classList.add('hide');['BL','HD','TB','QH','TT','VB','GT','HS'].forEach(x=>$('t'+x).classList.remove('on'));$('t'+type.toUpperCase()).classList.add('on');build()}
 function del(id){if(!confirm('Xóa mục này khỏi lịch sử?'))return;wr(hist().filter(h=>h.id!=id));if(editId==id)editId=null;cnt();drawHist()}
 const hp=id=>pdf(find(id)),hr=id=>prn(find(id));
 
@@ -399,7 +459,7 @@ async function pdf(o){if(!o||pdfBusy)return;pdfBusy=true;const el=$('off');
     const p=new window.jspdf.jsPDF('p','mm','a4'),pages=[...el.children].filter(c=>c.offsetHeight>0);
     for(let i=0;i<pages.length;i++){const s=await shot(pages[i]);let w=210,h=w*s.h;if(h>297){w*=297/h;h=297}
       if(i)p.addPage();p.addImage(s.u,'JPEG',(210-w)/2,0,w,h)}
-    p.save(({bl:'Bien-lai-',hd:'Phieu-ghi-nhan-',tb:'Thong-bao-xu-ly-no-',tt:'Bien-lai-thanh-toan-no-',qh:'Xu-ly-no-qua-han-'}[o.t])+String(o.d.code||'chung-tu').replace(/[\/\\]/g,'-')+'.pdf')}
+    p.save(({bl:'Bien-lai-',hd:'Phieu-ghi-nhan-',tb:'Thong-bao-xu-ly-no-',tt:'Bien-lai-thanh-toan-no-',qh:'Xu-ly-no-qua-han-',vb:'Van-ban-thong-bao-no-'}[o.t])+String(o.d.code||'chung-tu').replace(/[\/\\]/g,'-')+'.pdf')}
   catch(x){console.error(x);if(confirm('Không xuất được PDF: '+errText(x)+'.\n\nBấm OK để mở hộp thoại In, sau đó chọn "Lưu dưới dạng PDF".'))prn(o)}
   finally{el.innerHTML='';pdfBusy=false}}
 function prn(o){if(!o)return;$('pa').innerHTML=tpl(o.t,o.d);imgWait($('pa')).then(()=>setTimeout(()=>{print();setTimeout(()=>$('pa').innerHTML='',500)},150))}
@@ -643,7 +703,7 @@ const ALLB=()=>({...Object.fromEntries(Object.entries(BANKS).map(([b,n])=>[n,b])
 const TLVS=(id,val)=>id+String(val.length).padStart(2,'0')+val;
 function crc16(s){let c=0xFFFF;for(let i=0;i<s.length;i++){c^=s.charCodeAt(i)<<8;for(let j=0;j<8;j++)c=(c&0x8000)?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF}return c.toString(16).toUpperCase().padStart(4,'0')}
 function vqEff(t,x){const D=defs(),v=x.vq||{},nm=upr(x.muon||x.tenDi||''),ref=(t=='bl'||t=='hd')?x.code:(x.soBL||x.code);let amt;
- if(t=='qh')amt=(Number(x.tien)||0)+(Number(x.tangThem)||0)-(Number(x.daTra)||0);
+ if(t=='qh'||t=='vb')amt=(Number(x.tien)||0)+(Number(x.tangThem)||0)-(Number(x.daTra)||0);
  else if(t=='tt')amt=(Number(x.tien)||0)+(Number(x.phiPS)||0)+(Number(x.laiPS)||0)-(Number(x.tienTT)||0);
  else amt=Number(x.tien)||0;
  amt=Math.max(0,Math.round(amt));
@@ -683,8 +743,8 @@ function qrBox(x){const q=vqEff('bl',x);
  if(q.pm=='cash')return'<b>Thanh toán tiền mặt</b>';
  const u=vqCard(q);return u?`<img src="${u}">`:'Chưa tạo được mã QR'}
 function vqInline(t,x){const q=vqEff(t,x);if(q.pm=='cash')return'Thanh toán tiền mặt';const im=qrImg(vqPayload(q),340);return im?`<img src="${im}">`:'Ảnh mã QR'}
-const DOCLB={bl:'Biên lai ghi nợ',hd:'Phiếu ghi nhận thanh toán',tb:'Thông báo xử lý nợ',qh:'Xử lý nợ quá hạn',tt:'Biên lai thanh toán nợ'};
-const paid=(t,x,q)=>(t=='tt'||t=='qh')&&Number(x.tien)>0&&q.tien<=0&&q.amtAuto<=0;
+const DOCLB={bl:'Biên lai ghi nợ',hd:'Phiếu ghi nhận thanh toán',tb:'Thông báo xử lý nợ',qh:'Xử lý nợ quá hạn',tt:'Biên lai thanh toán nợ',vb:'Văn bản thông báo nợ'};
+const paid=(t,x,q)=>(t=='tt'||t=='qh'||t=='vb')&&Number(x.tien)>0&&q.tien<=0&&q.amtAuto<=0;
 const VKEY='bl_vq_show_v1';
 let vqOn=true;try{vqOn=localStorage.getItem(VKEY)!='0'}catch(_){}
 function setVQShow(v){vqOn=v;try{localStorage.setItem(VKEY,v?'1':'0')}catch(_){}draw()}
@@ -761,7 +821,7 @@ function evCap(i,v){d.imgs[i].cap=v;draw()}
 function evDel(i){d.imgs.splice(i,1);build()}
 function evMv(i,k){const a=d.imgs,j=i+k;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];build()}
 function evPages(t,x){const A=(x.imgs||[]).filter(z=>z&&z.src);if(!A.length)return'';
- const P=Math.ceil(A.length/4),lb={bl:'Biên lai ghi nợ',hd:'Phiếu ghi nhận thanh toán',tb:'Thông báo xử lý nợ',tt:'Biên lai thanh toán nợ',qh:'Xử lý nợ quá hạn'}[t]||'Chứng từ';let o='';
+ const P=Math.ceil(A.length/4),lb={bl:'Biên lai ghi nợ',hd:'Phiếu ghi nhận thanh toán',tb:'Thông báo xử lý nợ',tt:'Biên lai thanh toán nợ',qh:'Xử lý nợ quá hạn',vb:'Văn bản thông báo nợ'}[t]||'Chứng từ';let o='';
  for(let p=0;p<P;p++){const S=A.slice(p*4,p*4+4);
   o+=`<div class="sh ev"><div class="evh"><div><h2>PHỤ LỤC: HÌNH ẢNH CHỨNG TỪ VÀ BẰNG CHỨNG</h2><div class="evs">Đính kèm ${lb} số <b>${e(x.code)}</b></div></div><div class="evr">Trang ${p+1} / ${P}<br>Tổng ${A.length} hình ảnh</div></div>
 <div class="evg">${S.map((z,i)=>`<figure><div class="evb"><img src="${z.src}"></div><figcaption><b>Hình ${p*4+i+1}.</b> ${e(z.cap)}</figcaption></figure>`).join('')}</div>
@@ -798,7 +858,7 @@ build=function(){build0();
 
 /* Nội dung in trên chứng từ */
 const tpl00=tpl0;
-tpl0=function(t,x){let h=tpl00(t,x);
+tpl0=function(t,x){let h=tpl00(t,x);if(t=='vb')return h;
  const fee=money(x.phiNap),note=String(x.ghiChu||'').trim();
  const gc=note?`<div class="gc"><b>Ghi chú chứng từ:</b> ${e(note.replace(/\s*\n\s*/g,' · '))}</div>`:'';
  if(pnUn(x))h=h.replace('<span style="color:#16a34a">Đã trả</span>','<span style="color:#b42318">Chưa trả</span>').replace('VNĐ — Đã trả)','VNĐ — Chưa trả)');
@@ -813,8 +873,8 @@ tpl0=function(t,x){let h=tpl00(t,x);
  return h.replace('<div class="pf">',()=>gc+'<div class="pf">')};
 
 /* Chuyển sang chứng từ khác thì mang theo trạng thái và ghi chú */
-const keep=f=>function(x){const a=x.phiNapTT||'paid',b=x.ghiChu||'',c=x.phiNap||0;f(x);d.phiNap=c;d.phiNapTT=a;d.ghiChu=b;build()};
-toTB=keep(toTB);toTT=keep(toTT);toQH=keep(toQH);
+const keep=f=>function(x){const ct=x.cty===undefined?DEFCTY:x.cty;const a=x.phiNapTT||'paid',b=x.ghiChu||'',c=x.phiNap||0;f(x);d.phiNap=c;d.phiNapTT=a;d.ghiChu=b;d.cty=ct;build()};
+toVB=keep(toVB);toTB=keep(toTB);toTT=keep(toTT);toQH=keep(toQH);
 
 /* Lịch sử */
 const card0=card;
@@ -823,6 +883,62 @@ card=function(h,L){const x=h.d;let o=card0(h,L);
  if(x.ghiChu)o=o.replace('<div class="acts"',()=>`<div class="note" style="flex-basis:100%;order:1;margin:0">Ghi chú: ${e(x.ghiChu)}</div><div class="acts"`);
  return o};
 
+build();
+</script>
+<style>
+.sh{position:relative}
+.cty{position:absolute;left:48px;right:48px;top:14px;z-index:2;font:600 11px/1.4 "Segoe UI",Arial,sans-serif;color:#1e3a8a;display:flex;justify-content:space-between;gap:12px}
+.vq .cty{color:#fff}
+.tb{height:auto;min-height:1122px;padding-bottom:70px}
+.vb{font-size:14px;line-height:1.6;color:#1f2937}
+.vb h1{text-align:center;color:#1e3a8a;font-size:20px;margin:10px 0 4px}.vb h3{color:#1e3a8a;font-size:15px;margin:14px 0 6px}
+.vb p{margin:5px 0;overflow-wrap:anywhere}.vb .c{text-align:center;font-weight:600}.vb .li{padding-left:14px}.vb .gap{height:10px}
+.vb .sg{display:flex;justify-content:space-around;text-align:center;padding:14px 0 80px}.vb .sg i{display:block;color:#888;font-size:12px}.vb .sg .nm{margin-top:64px;font-weight:700}
+.about{max-width:760px;margin:16px auto;padding:22px;background:#fff;border:1px solid var(--line);border-radius:12px;line-height:1.7}
+.about h2{margin:0 0 12px;color:var(--pri)}
+</style>
+<section id="gt" class="hide"><div class="about">
+<h2>Giới thiệu Web</h2>
+<p><b>Hệ thống xuất chứng từ Nguyễn Phước</b> giúp lập, lưu, tra cứu và xuất PDF chứng từ ghi nợ, thanh toán và xử lý nợ.</p>
+<p><b>Họ và tên Dev:</b> Nguyễn Hữu Phước<br>
+<b>Cty đại diện pháp luật:</b> Nguyễn Phước DEV TOOL<br>
+<b>SĐT tra cứu chứng từ:</b> <a href="tel:0384333135">0384333135</a></p>
+<p><b>Giá trị của chứng từ:</b> Chứng từ lập từ website là căn cứ đối chiếu việc mượn, trả và xử lý nợ khi nội dung đúng sự thật và được các bên ký hoặc xác nhận theo quy định của pháp luật Việt Nam.</p>
+<p><b>CTY TM TT NGUYỄN PHƯỚC DEV TOOL cảm ơn quý khách hàng đã sử dụng dịch vụ.</b></p>
+</div></section>
+<script>
+/* ===== BỔ SUNG: cty đại diện, ô số tiền có dấu chấm, biểu mẫu văn bản ===== */
+FIELDS.vb=[['soBL','Số biên lai ghi nợ tham chiếu','text'],['ngayBL','Ngày lập biên lai ghi nợ','date'],['ngayTinh','Ngày lập văn bản / ngày tính nợ','date'],['hanXL','Hạn chót xử lý, thanh toán nợ','date'],['cho','Người cho mượn','text'],['muon','Người mượn nợ','text'],['tien','Số tiền mượn gốc (VNĐ)','number'],['chu','Bằng chữ (tự động, có thể sửa)','text'],['han','Hạn trả thỏa thuận','date'],['phi','Phí nhắc nợ (VNĐ/lần)','number'],['lai','Lãi suất quá hạn (%/ngày)','number'],['chuKy','Chu kỳ cộng phí (ngày)','number'],['phiPS','Phí nhắc nợ phát sinh (VNĐ)','number'],['laiPS','Lãi quá hạn phát sinh (VNĐ)','number'],['tangThem','Tổng tăng thêm (VNĐ)','number'],['daTra','Đã thanh toán (VNĐ)','number'],['phiNap','Phí dịch vụ nạp - rút (VNĐ)','number'],['qrTen','Chủ tài khoản nhận','text'],['qrStk','Số tài khoản nhận','text'],['qrNh','Ngân hàng nhận','text']];
+document.body.insertBefore($('gt'),$('off'));
+
+const MONEY=['tien','phi','phiNap','phiPS','laiPS','tienTT','tangThem','daTra'];
+const digits=v=>String(v).replace(/\D/g,'').replace(/^0+(?=\d)/,'');
+const sep=v=>String(v).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+const moneyEls=()=>[...MONEY.map(k=>$('f_'+k)),$('vq_tien'),...document.querySelectorAll('#form input[placeholder^="Số tiền kỳ"]')].filter(Boolean);
+function fmtMoney(skip){moneyEls().forEach(el=>{if(el===skip)return;if(el.type=='number'){const v=el.value;el.type='text';el.inputMode='numeric';el.value=v===''?'':sep(Math.round(Number(v)||0))}else el.value=sep(digits(el.value))})}
+function bindMoney(){fmtMoney();moneyEls().forEach(el=>{const f=el.oninput;el.oninput=function(ev){
+ const n=digits(this.value.slice(0,this.selectionStart)).length,raw=digits(this.value);this.value=raw;f.call(this,ev);this.value=sep(raw);
+ let p=0,c=0;while(p<this.value.length&&c<n){if(this.value[p]!='.')c++;p++}this.setSelectionRange(p,p);fmtMoney(this)}})}
+const vqSync0=vqSync;
+vqSync=function(){vqSync0();const b=$('vq_tien');if(b&&b.placeholder)b.placeholder=sep(digits(b.placeholder))};
+
+const build1=build;
+build=function(){build1();
+ $('form').insertAdjacentHTML('afterbegin',`<label>Cty đại diện pháp luật (bắt buộc)</label><input id="f_cty" value="${e(d.cty===undefined?DEFCTY:d.cty)}" oninput="chg('cty',this.value)">`);
+ if(type=='vb'){$('f_qrNh').insertAdjacentHTML('afterend',`<label>Toàn bộ nội dung văn bản (sửa tự do)</label><textarea id="f_noiDung" rows="16" oninput="chg('noiDung',this.value)">${e(d.noiDung??VBMAU)}</textarea><div class="note"># tiêu đề lớn, ## tiêu đề mục, ^ căn giữa, - gạch đầu dòng, [CHỮ KÝ] khối ký tên. Chữ trong ngoặc {muon}, {tien}, {conLai}, {hanXL}... tự điền theo số liệu.</div><button class="btn g s" style="margin-top:6px" onclick="if(confirm('Thay nội dung hiện tại bằng mẫu gốc?')){d.noiDung=VBMAU;build()}">Khôi phục mẫu gốc</button>`)}
+ $('btnVB').classList.toggle('hide',!['bl','tb','qh'].includes(type));
+ bindMoney();draw()};
+
+const tpl1=tpl;
+tpl=function(t,x){const c=x.cty===undefined?DEFCTY:x.cty;
+ return tpl1(t,x).replace(/<div class="sh[ "][^>]*>/g,m=>`${m}<div class="cty"><span>CTY ĐẠI DIỆN PHÁP LUẬT: ${e(c)}</span><span style="white-space:nowrap">SĐT tra cứu: ${SDT}</span></div>`)};
+
+/* Bắt buộc có tên cty khi lưu, in, xuất PDF */
+const noCty=x=>{if(x&&x.cty!==undefined&&!String(x.cty).trim()){alert('Bắt buộc nhập Cty đại diện pháp luật.');return true}return false};
+const save0=save,pdf0=pdf,prn0=prn;
+save=function(){if(!noCty(d))return save0()};
+pdf=function(o){if(o&&!noCty(o.d))return pdf0(o)};
+prn=function(o){if(o&&!noCty(o.d))prn0(o)};
 build();
 </script>
 </body>
